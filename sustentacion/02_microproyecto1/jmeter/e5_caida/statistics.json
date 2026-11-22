@@ -1,0 +1,34 @@
+{
+  "Peticion al balanceador" : {
+    "transaction" : "Peticion al balanceador",
+    "sampleCount" : 75000,
+    "errorCount" : 3346,
+    "errorPct" : 4.4613333,
+    "meanResTime" : 27.320840000000068,
+    "medianResTime" : 25.0,
+    "minResTime" : 1.0,
+    "maxResTime" : 10004.0,
+    "pct1ResTime" : 56.0,
+    "pct2ResTime" : 64.0,
+    "pct3ResTime" : 91.0,
+    "throughput" : 1461.674884527684,
+    "receivedKBytesPerSec" : 513.5335107238215,
+    "sentKBytesPerSec" : 154.11281435145486
+  },
+  "Total" : {
+    "transaction" : "Total",
+    "sampleCount" : 75000,
+    "errorCount" : 3346,
+    "errorPct" : 4.4613333,
+    "meanResTime" : 27.320840000000068,
+    "medianResTime" : 25.0,
+    "minResTime" : 1.0,
+    "maxResTime" : 10004.0,
+    "pct1ResTime" : 56.0,
+    "pct2ResTime" : 64.0,
+    "pct3ResTime" : 91.0,
+    "throughput" : 1461.674884527684,
+    "receivedKBytesPerSec" : 513.5335107238215,
+    "sentKBytesPerSec" : 154.11281435145486
+  }
+}
