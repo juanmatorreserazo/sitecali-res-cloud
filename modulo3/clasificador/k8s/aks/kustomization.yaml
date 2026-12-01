@@ -1,0 +1,20 @@
+# AKS: la imagen se descarga de un registro. Reemplazar REGISTRO por el del Azure Container Registry
+# conectado al clúster (az aks update --attach-acr), por ejemplo sitecalires.azurecr.io.
+# El clasificador no lleva datos de SITECALI-Res; aun así va al mismo registro que el resto de imágenes.
+# Se aplica con: kubectl apply -k k8s/aks
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+images:
+  - name: sitecali/clasificador
+    newName: REGISTRO/sitecali/clasificador
+    newTag: 1.0.0
+patches:
+  - target:
+      kind: Deployment
+      name: clasificador
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always

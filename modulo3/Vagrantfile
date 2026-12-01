@@ -1,0 +1,42 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+#
+# Ambiente del Módulo 3 de SITECALI-Res (Microproyecto 2): una sola máquina con Docker y Kubernetes.
+#
+#   nube  192.168.56.31  Docker + Kubernetes (Minikube o k3s, según la guía del Microproyecto 2)
+#
+# Decisión del 23 de noviembre de 2026 (opción A): Kubernetes dentro de una máquina Vagrant y no Docker Desktop
+# en Windows, porque Docker Desktop vuelve a encender Hyper-V y degrada VirtualBox (la tortuga verde).
+# Es además el camino que mostró el profesor en el demo «Kubernetes and vagrant».
+#
+# Memoria: esta máquina usa 8 GB. Antes de levantarla se apagan los ambientes de los módulos 1 y 2
+# («vagrant halt» en modulo1 y en modulo2). El servidor del Módulo 1 solo se enciende para producir el corte
+# público que carga el microservicio de datos; no corre al mismo tiempo que esta máquina.
+#
+# Docker y Kubernetes no se instalan aquí: se instalan a mano en la práctica, paso por paso.
+#
+# Comandos: «vagrant up» la levanta; «vagrant ssh» entra.
+
+BOX         = "bento/ubuntu-24.04"
+BOX_VERSION = "202510.26.0"
+MEMORIA_MB  = Integer(ENV.fetch("SITECALI_M3_MEMORIA_MB", "8192"))
+NUCLEOS     = Integer(ENV.fetch("SITECALI_M3_NUCLEOS", "4"))
+
+Vagrant.configure("2") do |config|
+  config.vm.box         = BOX
+  config.vm.box_version = BOX_VERSION
+  config.vm.boot_timeout = 900
+  config.vm.hostname    = "nube"
+  config.vm.network "private_network", ip: "192.168.56.31"
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+  # El repositorio entra de solo lectura: de aquí salen los Dockerfiles, los manifiestos y el visor.
+  # Las imágenes se construyen copiando el código a un directorio de trabajo dentro de la máquina.
+  config.vm.synced_folder "..", "/sitecali-repo", mount_options: ["ro", "dmode=755", "fmode=755"],
+                          SharedFoldersEnableSymlinksCreate: false
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.name   = "sitecali-m3-nube"
+    vb.memory = MEMORIA_MB
+    vb.cpus   = NUCLEOS
+  end
+end

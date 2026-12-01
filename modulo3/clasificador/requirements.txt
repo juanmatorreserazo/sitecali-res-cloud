@@ -1,0 +1,7 @@
+# Imagen final: servir el modelo. Versiones fijadas el 24-nov-2026 (todas con al menos dos semanas de publicadas).
+fastapi==0.162.2
+uvicorn==0.54.0
+python-multipart==0.0.33
+onnxruntime==1.31.1
+numpy==2.5.4
+pillow==13.0.0

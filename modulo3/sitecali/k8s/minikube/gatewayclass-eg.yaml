@@ -1,0 +1,7 @@
+# Clase de Gateway de Envoy Gateway, que hace de puerta en Minikube (se instala con Helm, ver LEEME.md).
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: eg
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller

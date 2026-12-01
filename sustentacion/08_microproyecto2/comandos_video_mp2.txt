@@ -1,0 +1,93 @@
+COMANDOS DEL VIDEO - MICROPROYECTO 2
+Cada comando tiene un número. El guion del celular dice qué número pegar y en qué ventana.
+Copiar la línea de abajo del número, pegar en esa ventana, Enter.
+
+
+=============== ESCENA 2 ===============
+
+2.1  [Cloud Shell]
+az aks show -g rg-sitecali-m2 -n aks-sitecali --query "{estado:provisioningState, version:kubernetesVersion, nivel:sku.tier}" -o table
+
+2.2  [Cloud Shell]
+kubectl get nodes -o wide
+
+2.3  [T1]
+az version -o table
+
+2.4  [T1]
+az aks list -o table
+
+2.5  [T1]
+kubectl config get-contexts
+
+2.6  [T1]
+kubectl get nodes
+
+
+=============== ESCENA 3 ===============
+
+3.1  [T1]
+cd ~/trabajo/clasificador
+
+3.2  [T1]
+kubectl -n sitecali get deploy,pods,svc,hpa
+
+3.3  [T1]
+curl http://57.156.162.116/salud; echo
+
+3.4  [T1]
+curl -X POST -F img=@pruebas/perro.jpg http://57.156.162.116/predict; echo
+
+
+=============== ESCENA 4 ===============
+
+4.1  [T1]
+kubectl -n sitecali get pods,jobs,gateway,httproute
+
+4.2  [T1]
+kubectl -n sitecali logs job/carga-publico | tail -3
+
+4.3  [T1]
+curl -s -o /dev/null -w "%{http_code}\n" "http://57.156.23.13/api/manzanas?barrio=1507"
+
+4.4  [T1]
+kubectl -n sitecali describe secret sitecali-db
+
+4.5  [T1]
+kubectl -n sitecali exec datos-0 -- psql -U admin -d sitecali -c "SELECT table_schema, count(*) FROM information_schema.tables WHERE table_schema IN ('publico','interno') GROUP BY 1"
+
+
+=============== ESCENA 5 ===============
+
+--- Antes de grabar ---
+
+5.A  [T2]  (se deja corriendo)
+kubectl -n sitecali get hpa clasificador -w
+
+5.B  [T3]  (se deja corriendo)
+watch -n 5 kubectl -n sitecali get pods -l app.kubernetes.io/name=clasificador -o wide
+
+--- Grabando ---
+
+5.1  [PS]
+Remove-Item -Recurse -Force informe_carga, carga.jtl -ErrorAction SilentlyContinue
+
+5.2  [PS]  (arranca la carga, dura 5 minutos)
+& "C:\SITECALI\apache-jmeter-5.6.3\bin\jmeter.bat" -n -t clasificador_carga.jmx "-Jip=57.156.162.116" -l carga.jtl -e -o informe_carga
+
+5.3  [PS]  (cuando diga "end of run")
+start informe_carga\index.html
+
+
+=============== ESCENA 6 ===============
+
+6.1  [T1]
+az aks delete -g rg-sitecali-m2 -n aks-sitecali --yes --no-wait
+
+6.2  [T1]
+az group list -o table
+
+
+=============== FIN ===============
+T2 y T3: Ctrl+C.
+Portal: Alertas > Reglas de alerta > borrar cpu-nodos-40.

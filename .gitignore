@@ -39,3 +39,11 @@ modulo2/visor/datos.js
 
 # Capturas originales sin recortar: muestran fragmentos del escritorio y de otras ventanas; quedan solo en el equipo
 sustentacion/01_practica_linux/originales/
+sustentacion/08_microproyecto2/originales/
+sustentacion/10_microproyecto3/originales/
+
+# Microproyecto 2: resultados de JMeter y foto de prueba (no van al repositorio)
+modulo3/jmeter/*.jtl
+modulo3/jmeter/informe_carga/
+modulo3/jmeter/*.jpg
+modulo3/jmeter/jmeter.log

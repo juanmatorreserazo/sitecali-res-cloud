@@ -1,0 +1,500 @@
+1
+00:00:08,100 --> 00:00:13,450
+Soy Juan Manuel Torres Erazo. En este video muestro el Microproyecto 2
+
+2
+00:00:14,100 --> 00:00:15,950
+del curso Computación en la nube
+
+3
+00:00:16,500 --> 00:00:19,750
+de la Especialización en Inteligencia Artificial
+
+4
+00:00:20,700 --> 00:00:22,549
+de la Universidad Autónoma de Occidente.
+
+5
+00:00:24,000 --> 00:00:27,849
+Es un clúster de Azure
+
+6
+00:00:28,300 --> 00:00:30,450
+Kubernetes Service
+
+7
+00:00:30,700 --> 00:00:32,049
+con dos aplicaciones.
+
+8
+00:00:32,400 --> 00:00:36,850
+La primera es el clasificador de imágenes
+
+9
+00:00:39,000 --> 00:00:45,150
+que pide la guía, y la segunda es el canal público de SITECALI-Res,
+
+10
+00:00:46,000 --> 00:00:50,250
+el centro de pensamiento sobre Cali con el que he trabajado durante todo el curso.
+
+11
+00:00:51,100 --> 00:00:56,550
+En este diagrama está la idea central. A la izquierda está mi máquina
+
+12
+00:00:56,900 --> 00:01:02,550
+local, donde vive la base completa, incluidos los datos por manzana,
+
+13
+00:01:03,300 --> 00:01:08,332
+que no se pueden publicar porque se acercan demasiado a hogares concretos. A la
+
+14
+00:01:08,352 --> 00:01:08,950
+derecha
+
+15
+00:01:09,300 --> 00:01:16,150
+está Azure. A la nube solo viaja el corte público por barrio,
+
+16
+00:01:21,400 --> 00:01:25,850
+a través de un registro privado. Lo interno nunca sale del sitio.
+
+17
+00:01:30,433 --> 00:01:33,583
+El clúster está en Chile Central,
+
+18
+00:01:34,233 --> 00:01:37,483
+y no fue una elección por gusto.
+
+19
+00:01:37,933 --> 00:01:40,883
+La cuenta de estudiante
+
+20
+00:01:41,333 --> 00:01:46,883
+solo permite cinco regiones, y dentro de ellas el tamaño de máquina tiene que estar
+
+21
+00:01:47,333 --> 00:01:53,608
+disponible y además tener cuota. Intenté primero con North Central US, que era la
+
+22
+00:01:53,628 --> 00:01:59,747
+más barata, y no hubo forma. Al revisar las cinco regiones, solo Chile y España
+
+23
+00:01:59,767 --> 00:02:01,083
+tenían máquinas
+
+24
+00:02:01,333 --> 00:02:05,083
+de dos núcleos con cuota, y escogí Chile
+
+25
+00:02:05,533 --> 00:02:07,683
+por cercanía a Cali.
+
+26
+00:02:08,333 --> 00:02:11,383
+El clúster tiene
+
+27
+00:02:11,833 --> 00:02:20,227
+Kubernetes 1.37.1 en el plan gratuito y tres nodos: dos del sistema y uno de
+
+28
+00:02:20,247 --> 00:02:21,283
+usuario.
+
+29
+00:02:29,833 --> 00:02:34,283
+Ese nodo lo tuve que agregar por una razón que explico más adelante.
+
+30
+00:02:34,933 --> 00:02:42,183
+La guía pide comprobarlo de dos formas. La primera es desde Cloud Shell.
+
+31
+00:02:42,366 --> 00:02:50,416
+El clúster está en estado Succeeded
+
+32
+00:02:52,066 --> 00:02:57,016
+y kubectl muestra los tres nodos listos.
+
+33
+00:03:03,166 --> 00:03:08,916
+La segunda es desde la CLI de Azure instalada en mi máquina virtual.
+
+34
+00:03:09,266 --> 00:03:10,316
+Aquí.
+
+35
+00:03:11,266 --> 00:03:13,416
+Se ven dos contextos:
+
+36
+00:03:15,066 --> 00:03:19,916
+el de Minikube local y el de AKS, y el mismo kubectl
+
+37
+00:03:20,466 --> 00:03:24,716
+ve los tres nodos en Azure.
+
+38
+00:03:34,766 --> 00:03:37,016
+Aquí los vemos.
+
+39
+00:03:42,699 --> 00:03:52,209
+El clasificador lo reconstruí con herramientas actuales, porque el del artículo que
+
+40
+00:03:52,229 --> 00:03:55,249
+sugiere la guía usa MXNet
+
+41
+00:03:55,699 --> 00:04:00,249
+y Python 3.6, que ya no tienen soporte.
+
+42
+00:04:01,099 --> 00:04:08,408
+Mantuve lo que pide la guía: una ruta POST /predict que recibe la imagen en el campo
+
+43
+00:04:08,428 --> 00:04:14,179
+img. Por dentro es MobileNetV3, un modelo entrenado con ImageNet,
+
+44
+00:04:14,199 --> 00:04:23,813
+servido con ONNX Runtime y FastAPI. La imagen está en un registro privado de Azure
+
+45
+00:04:23,833 --> 00:04:26,379
+conectado al clúster,
+
+46
+00:04:26,399 --> 00:04:30,149
+así que los manifiestos no llevan contraseñas.
+
+47
+00:04:31,099 --> 00:04:38,658
+Aquí se ven las dos réplicas, el servicio con IP pública y el autoescalador, que
+
+48
+00:04:38,678 --> 00:04:42,049
+puede subir hasta cuatro réplicas.
+
+49
+00:04:44,599 --> 00:04:55,149
+Le mando la foto de un perro.
+
+50
+00:04:57,633 --> 00:04:59,483
+Y la vamos a clasificar.
+
+51
+00:04:59,933 --> 00:05:05,883
+Aquí responde la raza y su probabilidad.
+
+52
+00:05:07,533 --> 00:05:15,982
+Con la foto del caballo el modelo duda: no estaba entrenado para reconocer caballos.
+
+53
+00:05:16,002 --> 00:05:19,883
+Aquí se ve el ejercicio con el perro.
+
+54
+00:05:21,033 --> 00:05:30,583
+Ahora hacemos el ejercicio con el caballo: da probabilidades bajas.
+
+55
+00:05:32,866 --> 00:05:38,816
+Lo que vemos es que el modelo no estaba entrenado para identificar caballos.
+
+56
+00:05:44,799 --> 00:05:53,249
+La aplicación propia es el canal público de SITECALI-Res. Tiene cuatro piezas:
+
+57
+00:05:57,899 --> 00:06:06,420
+una base PostGIS con disco persistente, un proceso que carga el corte público y
+
+58
+00:06:06,440 --> 00:06:10,049
+termina, una API y un visor web.
+
+59
+00:06:10,099 --> 00:06:13,649
+Este es el visor web; esta, la API.
+
+60
+00:06:15,099 --> 00:06:17,249
+La entrada
+
+61
+00:06:19,299 --> 00:06:28,716
+es una puerta con Gateway API. No usé el Ingress del material del curso porque el
+
+62
+00:06:28,736 --> 00:06:31,379
+proyecto Ingress NGINX
+
+63
+00:06:31,399 --> 00:06:41,379
+dejó de mantenerse este año. Aquí está todo corriendo, y el registro de la carga
+
+64
+00:06:41,399 --> 00:06:42,049
+dice
+
+65
+00:06:42,699 --> 00:06:49,649
+que escribió 343 barrios.
+
+66
+00:06:53,999 --> 00:07:01,806
+Aquí quiero mostrar un caso especial. Tomé el decreto de barrios, que es nuevo y
+
+67
+00:07:01,826 --> 00:07:07,579
+cambió algunos nombres: El Calvario ahora se llama Paraíso
+
+68
+00:07:07,599 --> 00:07:15,190
+y Potrero Grande, Nuevo Amanecer. Pero el decreto incluía a Llano Verde en El
+
+69
+00:07:15,210 --> 00:07:16,249
+Morichal,
+
+70
+00:07:16,999 --> 00:07:21,449
+y desde SITECALI-Res lo mostramos con nombre propio.
+
+71
+00:07:21,799 --> 00:07:27,749
+Aquí lo seleccionamos: su índice de pobreza multidimensional
+
+72
+00:07:29,999 --> 00:07:36,213
+en 2018 era de 37 %, mientras que en el resto de El Morichal es de 8,7 %. Si los
+
+73
+00:07:36,233 --> 00:07:42,149
+promediáramos como un solo barrio, esa desigualdad desaparecería del mapa.
+
+74
+00:07:42,399 --> 00:07:52,826
+Aquí vemos la pirámide de El Morichal y aquí la de Llano Verde. Y este es el mapa
+
+75
+00:07:52,846 --> 00:07:56,279
+del calor: los barrios que
+
+76
+00:07:56,299 --> 00:08:04,049
+tienen más calor y cuántos grados de más tienen.
+
+77
+00:08:06,999 --> 00:08:13,544
+La API documenta sola sus rutas, y todas son de lectura: nadie puede crear, cambiar
+
+78
+00:08:13,564 --> 00:08:19,249
+ni borrar datos desde afuera. Y lo interno no está en la nube: la ruta
+
+79
+00:08:19,499 --> 00:08:21,549
+de manzanas
+
+80
+00:08:21,733 --> 00:08:31,883
+Como decíamos, la ruta de manzanas responde 404.
+
+81
+00:08:34,433 --> 00:08:40,656
+El secreto solo tiene la clave del administrador y la del lector público, y la base
+
+82
+00:08:40,676 --> 00:08:43,083
+solo tiene el esquema público.
+
+83
+00:08:43,533 --> 00:08:50,425
+La separación no depende de acordarse de no publicar algo: está en la forma como
+
+84
+00:08:50,445 --> 00:08:52,583
+armé todo este sistema.
+
+85
+00:08:52,966 --> 00:08:58,225
+343 barrios y unidades de Cali, con su población de 2026, el calor de superficie, la
+
+86
+00:08:58,245 --> 00:09:02,166
+cobertura de árboles, el índice de pobreza multidimensional,
+
+87
+00:09:02,456 --> 00:09:07,416
+el índice de envejecimiento, la pirámide poblacional, el tamaño
+
+88
+00:09:07,896 --> 00:09:13,109
+del hogar. Cualquier persona lo puede consultar desde el navegador, y solo muestra
+
+89
+00:09:13,129 --> 00:09:15,896
+lo que las reglas de divulgación permiten
+
+90
+00:09:16,276 --> 00:09:19,286
+publicar. Aquí, para cada barrio, está
+
+91
+00:09:20,026 --> 00:09:25,236
+incluso la pirámide poblacional y las variables que hemos considerado.
+
+92
+00:09:28,966 --> 00:09:35,277
+Para la prueba uso el clasificador, porque cada predicción gasta CPU de verdad. En
+
+93
+00:09:35,297 --> 00:09:39,616
+esta terminal está el autoescalador: hay dos réplicas.
+
+94
+00:09:39,866 --> 00:09:46,016
+Y en la otra, los dos pods.
+
+95
+00:09:47,966 --> 00:09:51,416
+Desde mi portátil, en Cali,
+
+96
+00:09:58,266 --> 00:10:06,216
+JMeter manda fotos durante cinco minutos con veinte usuarios simulados.
+
+97
+00:10:09,966 --> 00:10:14,716
+En el autoescalador, la CPU aumenta.
+
+98
+00:10:18,266 --> 00:10:24,916
+Como ven, pasa del 60 % de lo reservado.
+
+99
+00:10:27,766 --> 00:10:39,216
+Ahora subió hasta el 316 %. Estoy esperando a que Kubernetes suba a cuatro réplicas.
+
+100
+00:10:42,366 --> 00:10:46,316
+Los pods nuevos quedan en el nodo de usuario, el que tuve que agregar.
+
+101
+00:10:46,766 --> 00:10:53,785
+Cuando activé Istio, los componentes del sistema ya tenían reservada casi toda la
+
+102
+00:10:53,805 --> 00:10:54,216
+CPU
+
+103
+00:10:54,566 --> 00:10:59,013
+de los dos nodos, aunque usaban poco. Kubernetes reparte por lo que se reserva, no
+
+104
+00:10:59,033 --> 00:11:01,416
+por lo que se usa. Es como un restaurante
+
+105
+00:11:01,766 --> 00:11:05,316
+que se llena con las reservas aunque haya mesas vacías.
+
+106
+00:11:05,866 --> 00:11:09,116
+Aquí ya pasó a cuatro réplicas.
+
+107
+00:11:10,266 --> 00:11:14,716
+En Azure se ve lo mismo, en Monitor.
+
+108
+00:11:28,599 --> 00:11:37,849
+Listo, la carga terminó. Estos son los resultados de JMeter:
+
+109
+00:11:38,499 --> 00:11:54,949
+se hicieron 19.731 peticiones, unas 66 por segundo, con solo un error.
+
+110
+00:11:57,399 --> 00:12:03,649
+El tiempo promedio fue de 289 milisegundos.
+
+111
+00:12:04,699 --> 00:12:11,367
+Casi todo ese tiempo es el viaje entre Cali y Chile; la predicción misma tarda unos
+
+112
+00:12:11,387 --> 00:12:18,054
+milisegundos. El servicio respondió todo el tiempo; algunas peticiones demoraron un
+
+113
+00:12:18,074 --> 00:12:18,949
+poco más.
+
+114
+00:12:20,299 --> 00:12:27,875
+Además configuré una alerta: si la CPU de algún nodo pasa del 40 %, llega un correo.
+
+115
+00:12:27,895 --> 00:12:28,949
+Aquí está.
+
+116
+00:12:37,129 --> 00:12:41,047
+(…) el clúster no se queda encendido, porque cobra por hora. Lo borro al final de
+
+117
+00:12:41,067 --> 00:12:44,984
+cada sesión y lo vuelvo a crear con un solo comando. En noviembre el gasto fue de
+
+118
+00:12:45,004 --> 00:12:46,029
+menos de un dólar.
+
+119
+00:12:46,089 --> 00:12:51,336
+Bueno, para finalizar, me quedo con tres aprendizajes. El primero: en Kubernetes el
+
+120
+00:12:51,356 --> 00:12:55,439
+espacio se acaba por lo que se reserva y no por lo que se usa.
+
+121
+00:12:55,819 --> 00:13:00,364
+Que con una cuenta de estudiante la región sale de cruzar política, tamaño y cuota.
+
+122
+00:13:00,384 --> 00:13:02,569
+Y que, para un centro de pensamiento,
+
+123
+00:13:03,119 --> 00:13:08,111
+la separación entre lo público y lo interno tiene que estar en la arquitectura y no
+
+124
+00:13:08,131 --> 00:13:09,549
+en la buena voluntad.
+
+125
+00:13:09,869 --> 00:13:13,839
+Muchas gracias. Continuamos con el siguiente microproyecto.
+

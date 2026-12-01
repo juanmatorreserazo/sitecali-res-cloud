@@ -1,0 +1,8 @@
+# syntax=docker/dockerfile:1
+# Corte público dentro de la imagen del cargador. Se construye desde una carpeta que solo tiene el corte público:
+#   docker build -f Dockerfile.publico -t sitecali/carga-publico:1.0.0 <carpeta con publico/>
+# Nunca se construye con el corte interno ni se sube a un registro público (Docker Hub); solo al ACR privado.
+ARG BASE=sitecali/carga:1.0.0
+FROM ${BASE}
+COPY --chown=10001:10001 publico/ /corte/publico/
+ENV CANAL=publico

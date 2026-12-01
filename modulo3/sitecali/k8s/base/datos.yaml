@@ -1,0 +1,58 @@
+# PostGIS con disco persistente: el estado del canal. Un solo pod (StatefulSet), con su PersistentVolumeClaim.
+# Las claves vienen del Secret sitecali-db, que se crea a mano (ver LEEME.md) y nunca va al repositorio.
+apiVersion: v1
+kind: Service
+metadata:
+  name: datos
+  labels: {app.kubernetes.io/name: datos}
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/name: datos}
+  ports: [{name: postgres, port: 5432, targetPort: postgres}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: datos
+  labels: {app.kubernetes.io/name: datos}
+spec:
+  serviceName: datos
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/name: datos}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: datos}
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: postgis
+          image: postgis/postgis:18-3.6
+          ports: [{name: postgres, containerPort: 5432}]
+          env:
+            - {name: POSTGRES_DB, value: sitecali}
+            - {name: POSTGRES_USER, value: admin}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: sitecali-db, key: admin-clave}}
+            - {name: PGDATA, value: /var/lib/postgresql/datos}
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 1Gi}
+          readinessProbe:
+            exec: {command: ["pg_isready", "-U", "admin", "-d", "sitecali"]}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec: {command: ["pg_isready", "-U", "admin", "-d", "sitecali"]}
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          volumeMounts:
+            - {name: disco, mountPath: /var/lib/postgresql}
+  volumeClaimTemplates:
+    - metadata:
+        name: disco
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 2Gi}

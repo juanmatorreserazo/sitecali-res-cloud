@@ -1,0 +1,15 @@
+MICROPROYECTO 2 - AZURE KUBERNETES SERVICE
+Juan Manuel Torres Erazo
+Computacion en la nube - Especializacion en Inteligencia Artificial - Universidad Autonoma de Occidente
+Diciembre de 2026
+
+Contenido del archivo:
+  TorresErazo_Microproyecto2_informe.pdf   Informe del microproyecto
+  TorresErazo_Microproyecto2_video.mp4     Video de demostracion (13:20, con subtitulos)
+  TorresErazo_Microproyecto2_video.srt     Subtitulos del video en archivo aparte
+  evidencias/                              Capturas de pantalla (mp2_01 a mp2_47) y figura de arquitectura
+
+Repositorio con el codigo, los Dockerfiles, los manifiestos de Kubernetes (kustomize para Minikube y AKS),
+el plan de carga de JMeter y la bitacora del ejercicio:
+  https://github.com/juanmatorreserazo/sitecali-res-cloud
+  Carpeta del microproyecto: modulo3/

@@ -1,0 +1,4 @@
+# Etapa de exportación (no viaja en la imagen final). torch y torchvision se instalan aparte,
+# desde el índice de PyTorch para CPU, en el Dockerfile. Fijadas el 24-nov-2026.
+onnx==1.23.2
+onnxscript==0.7.2

@@ -1,0 +1,9 @@
+# Minikube: la imagen se construye dentro del Docker de Minikube (eval $(minikube docker-env)),
+# así que no hace falta registro. Se aplica con: kubectl apply -k k8s/minikube
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+images:
+  - name: sitecali/clasificador
+    newTag: 1.0.0

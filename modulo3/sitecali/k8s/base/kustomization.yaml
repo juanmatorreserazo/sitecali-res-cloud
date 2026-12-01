@@ -1,0 +1,14 @@
+# Canal público de SITECALI-Res: base común para Minikube y AKS.
+# Se aplica con una de las variantes: kubectl apply -k k8s/minikube  ó  kubectl apply -k k8s/aks
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sitecali
+labels:
+  - pairs: {app.kubernetes.io/part-of: sitecali-res}
+resources:
+  - namespace.yaml
+  - datos.yaml
+  - carga-publico.yaml
+  - api.yaml
+  - visor.yaml
+  - puerta.yaml

@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SITECALI-Res · Visor por barrio</title>
+<link rel="icon" href="simbolo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css">
+<style>
+:root{
+  --cal:#F4F1EA; --tinta:#15161A; --encendido:#F0442E;
+  --panel:#EBE7DD; --filete:#D8D2C5; --texto2:#4A4C52;
+  --fondo:var(--cal); --txt:var(--tinta); --sup:#FFFFFF;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --fondo:#15161A; --txt:#F4F1EA; --sup:#1E1F24; --panel:#24262C; --filete:#3A3C43; --texto2:#B9B5AB; }
+}
+:root[data-theme="dark"]{ --fondo:#15161A; --txt:#F4F1EA; --sup:#1E1F24; --panel:#24262C; --filete:#3A3C43; --texto2:#B9B5AB; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--fondo);color:var(--txt);font-family:"Instrument Sans",Arial,sans-serif}
+.app{display:grid;grid-template-columns:360px 1fr;grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/3;display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--filete)}
+header img{height:34px}
+header .titulo{font-size:15px;color:var(--texto2)}
+header .titulo em{font-family:"Instrument Serif",Georgia,serif;font-size:18px;color:var(--txt)}
+header .modo{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:4px 8px;border:1px solid var(--filete);border-radius:4px}
+header .modo.interno{border-color:var(--encendido);color:var(--encendido)}
+aside{overflow:auto;padding:14px 16px;border-right:1px solid var(--filete);background:var(--sup)}
+#mapa{min-height:300px;background:var(--panel)}
+footer{grid-column:1/3;display:flex;gap:16px;flex-wrap:wrap;padding:6px 16px;border-top:1px solid var(--filete);font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--texto2)}
+footer .firma{margin-left:auto;font-family:"Instrument Sans",Arial,sans-serif}
+footer .firma i{font-family:"Instrument Serif",Georgia,serif}
+.rotulo{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--texto2);margin:14px 0 6px}
+.lentes{display:flex;flex-wrap:wrap;gap:6px}
+.lentes button{font:inherit;font-size:13px;padding:6px 10px;border:1px solid var(--filete);background:var(--fondo);color:var(--txt);border-radius:16px;cursor:pointer}
+.lentes button[aria-pressed="true"]{background:var(--tinta);color:var(--cal);border-color:var(--tinta)}
+:root[data-theme="dark"] .lentes button[aria-pressed="true"]{background:var(--cal);color:var(--tinta)}
+.leyenda{display:flex;flex-direction:column;gap:3px;font-size:12px;margin-top:8px}
+.leyenda span{display:flex;align-items:center;gap:8px}
+.leyenda i{width:22px;height:12px;display:inline-block;border:1px solid var(--filete)}
+.leyenda i.trama{background:repeating-linear-gradient(45deg,var(--filete) 0 2px,transparent 2px 5px)}
+.ficha h2{font-size:22px;margin:6px 0 2px}
+.ficha .sub{font-size:13px;color:var(--texto2)}
+.ficha table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+.ficha td{padding:5px 0;border-bottom:1px solid var(--filete);vertical-align:top}
+.ficha td.v{text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.ficha .aviso{font-size:12px;color:var(--texto2);margin-top:8px;padding:8px;background:var(--panel);border-radius:4px}
+.piramide{margin-top:12px}
+.piramide svg{width:100%;height:auto;display:block}
+.piramide .eje{font:9.5px "IBM Plex Mono",monospace;fill:var(--texto2)}
+.piramide .tit{font:12px "Instrument Sans",Arial,sans-serif;fill:var(--txt)}
+.buscar{width:100%;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--filete);border-radius:4px;background:var(--fondo);color:var(--txt)}
+.interruptor{display:none;margin-top:10px;font-size:13px}
+.interruptor.visible{display:flex;gap:8px;align-items:center}
+.nota{font-size:12px;color:var(--texto2);line-height:1.45}
+.base-gris{filter:grayscale(1) contrast(.9) brightness(1.08);opacity:.55}
+:root[data-theme="dark"] .base-gris{filter:grayscale(1) invert(1) brightness(.8);opacity:.45}
+.velo{fill:var(--fondo);stroke:var(--txt)}
+path.leaflet-interactive:focus{outline:none}
+.leaflet-container{font-family:"Instrument Sans",Arial,sans-serif}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 55vh auto auto}
+  header{grid-column:1}
+  footer{grid-column:1}
+  aside{border-right:none;border-top:1px solid var(--filete);order:3}
+  #mapa{order:2}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <picture>
+      <source srcset="logo_negativo.png" media="(prefers-color-scheme: dark)">
+      <img src="logo_color.png" alt="SITECALI-Res">
+    </picture>
+    <div class="titulo">Cali <em>barrio por barrio</em> · población R3, calor y dosel</div>
+    <div class="modo" id="modo">canal público</div>
+  </header>
+
+  <aside>
+    <input class="buscar" id="buscar" list="lista" placeholder="Buscar barrio…" aria-label="Buscar barrio">
+    <datalist id="lista"></datalist>
+
+    <div class="rotulo">Lente</div>
+    <div class="lentes" id="lentes"></div>
+    <div class="leyenda" id="leyenda"></div>
+    <label class="interruptor" id="interruptor"><input type="checkbox" id="verManzanas"> Ver las manzanas del barrio seleccionado (canal interno)</label>
+
+    <div class="rotulo">Ficha</div>
+    <div class="ficha" id="ficha"><p class="nota">Toca un barrio en el mapa.</p></div>
+
+    <div class="rotulo">Cómo leerlo</div>
+    <p class="nota" id="notas"></p>
+  </aside>
+
+  <div id="mapa" role="application" aria-label="Mapa de barrios de Cali"></div>
+
+  <footer>
+    <span id="corte">corte —</span>
+    <span id="pod">servido por —</span>
+    <span class="firma">SITECALI-Res · centro de pensamiento · <i>Cali desde todos los lados</i></span>
+  </footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@7.4.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+<script>
+"use strict";
+const API = "api";
+const fmt = new Intl.NumberFormat("es-CO", {maximumFractionDigits: 0});
+const fmt1 = new Intl.NumberFormat("es-CO", {maximumFractionDigits: 1, minimumFractionDigits: 1});
+
+// Lentes: campo, nombre, formato y rampa (colores de datos de la marca; el encendido solo marca la selección)
+const PETROLEO = ["#E3EEF1","#B4D2DB","#7FB0C0","#4A8CA3","#0F6E8C"];
+const CALOR    = ["#F6E7C8","#EBC27A","#C98A1B","#D25A3F","#C8274F"];
+const VERDE    = ["#E6EFE3","#BFD8B8","#8DBB84","#5A9A53","#2F7A3B"];
+const LENTES = [
+  {campo:"densidad_hab_ha", nombre:"Densidad", unidad:"hab/ha", f:v=>fmt.format(v), rampa:PETROLEO},
+  {campo:"calor_anomalia_c", nombre:"Calor de superficie", unidad:"°C", f:v=>(v>0?"+":"")+fmt1.format(v), rampa:CALOR},
+  {campo:"pct_dosel_5m", nombre:"Dosel ≥ 5 m", unidad:"%", f:v=>fmt1.format(v)+" %", rampa:VERDE},
+  {campo:"pct_mayores", nombre:"Personas mayores", unidad:"%", f:v=>fmt1.format(v)+" %", rampa:PETROLEO, derivado:p=>p.personas_mayores!=null&&baseHog(p)?100*p.personas_mayores/baseHog(p):null},
+  {campo:"pct_jovenes", nombre:"Jóvenes (14 a 28)", unidad:"%", f:v=>fmt1.format(v)+" %", rampa:PETROLEO, derivado:p=>p.jovenes!=null&&baseHog(p)?100*p.jovenes/baseHog(p):null},
+  {campo:"indice_envejecimiento", nombre:"Índice de envejecimiento", unidad:"", f:v=>fmt.format(v), rampa:PETROLEO},
+  {campo:"tamano_hogar_2018", nombre:"Tamaño del hogar", unidad:"personas", f:v=>fmt1.format(v), rampa:PETROLEO},
+  {campo:"ipm_2018_pct", nombre:"IPM 2018", unidad:"%", f:v=>fmt1.format(v)+" %", rampa:CALOR, soloSiExiste:true},
+];
+
+let modo = "publico", lente = LENTES[0], barrios = null, capaBarrios = null, capaManzanas = null, seleccion = null, cortes = [], definiciones = {};
+
+const mapa = L.map("mapa", {zoomControl: true, attributionControl: true}).setView([3.42, -76.52], 12);
+// Mapa base propio de SITECALI-Res: teselas vectoriales de OpenFreeMap (OpenStreetMap, sin llave ni límite de uso)
+// pintadas con la paleta de la marca, más relieve sombreado con las Terrain Tiles abiertas de AWS. Se dejan agua,
+// ríos con su nombre, bosque, parques, vías principales y nombres de pueblos y corregimientos; se quitan los
+// callejones de los cultivos, las trochas, los usos del suelo agrícolas y los nombres de barrio de OSM (los barrios
+// son los nuestros). Si el navegador no tiene WebGL, queda OpenStreetMap en gris.
+const OFM = "https://tiles.openfreemap.org";
+const ATRIB_BASE = '&copy; <a href="https://openfreemap.org">OpenFreeMap</a> &copy; OpenMapTiles &copy; colaboradores de OpenStreetMap · relieve: Terrain Tiles (AWS) · datos: SITECALI-Res';
+const esOscuro = () => getComputedStyle(document.documentElement).getPropertyValue("--fondo").trim().toLowerCase() === "#15161a";
+function estiloBase(oscuro, fuente) {
+  const c = oscuro
+    ? {fondo:"#15161A", bosque:"#2F7A3B", bosqueOp:0.16, agua:"#1F3B45", rio:"#2C5765", via:"#2E3037", viaBorde:"#2E3037",
+       edif:"#202127", texto:"#B9B5AB", halo:"#15161A", aguaTxt:"#6FA9BC", sombra:"rgba(0,0,0,0.55)", luz:"rgba(255,255,255,0.06)"}
+    : {fondo:"#F4F1EA", bosque:"#2F7A3B", bosqueOp:0.10, agua:"#C6DAE1", rio:"#9DBFCA", via:"#FFFFFF", viaBorde:"#DDD6C8",
+       edif:"#E6E1D6", texto:"#4A4C52", halo:"#F4F1EA", aguaTxt:"#0F6E8C", sombra:"rgba(21,22,26,0.30)", luz:"rgba(255,255,255,0.35)"};
+  const ancho = (a, b) => ["interpolate", ["exponential", 1.5], ["zoom"], 8, a, 16, b];
+  const vias = (clases) => ["all", ["==", ["geometry-type"], "LineString"], ["in", ["get", "class"], ["literal", clases]]];
+  return {
+    version: 8, glyphs: fuente.glyphs,
+    sources: {
+      omt: fuente.omt,
+      relieve: {type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                encoding: "terrarium", tileSize: 256, maxzoom: 14}
+    },
+    layers: [
+      {id: "fondo", type: "background", paint: {"background-color": c.fondo}},
+      {id: "relieve", type: "hillshade", source: "relieve", paint: {"hillshade-exaggeration": 0.35,
+        "hillshade-shadow-color": c.sombra, "hillshade-highlight-color": c.luz, "hillshade-accent-color": c.sombra}},
+      {id: "bosque", type: "fill", source: "omt", "source-layer": "landcover", filter: ["in", ["get", "class"], ["literal", ["wood", "forest"]]],
+        paint: {"fill-color": c.bosque, "fill-opacity": c.bosqueOp}},
+      {id: "parque", type: "fill", source: "omt", "source-layer": "park", minzoom: 10, paint: {"fill-color": c.bosque, "fill-opacity": c.bosqueOp * 0.8}},
+      {id: "agua", type: "fill", source: "omt", "source-layer": "water", paint: {"fill-color": c.agua}},
+      {id: "rios", type: "line", source: "omt", "source-layer": "waterway", filter: ["==", ["get", "class"], "river"],
+        paint: {"line-color": c.rio, "line-width": ancho(0.8, 4)}},
+      {id: "quebradas", type: "line", source: "omt", "source-layer": "waterway", minzoom: 13, filter: ["in", ["get", "class"], ["literal", ["stream", "canal"]]],
+        paint: {"line-color": c.rio, "line-width": 0.7}},
+      {id: "edificios", type: "fill", source: "omt", "source-layer": "building", minzoom: 15, paint: {"fill-color": c.edif, "fill-opacity": 0.7}},
+      {id: "vias-borde", type: "line", source: "omt", "source-layer": "transportation", minzoom: 9, filter: vias(["motorway", "trunk", "primary"]),
+        layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": c.viaBorde, "line-width": ancho(1.6, 12)}},
+      {id: "vias-secundarias", type: "line", source: "omt", "source-layer": "transportation", minzoom: 11, filter: vias(["secondary", "tertiary"]),
+        layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": c.via, "line-width": ancho(0.5, 7)}},
+      {id: "vias-menores", type: "line", source: "omt", "source-layer": "transportation", minzoom: 14, filter: vias(["minor"]),
+        layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": c.via, "line-width": ancho(0.3, 4)}},
+      {id: "vias-principales", type: "line", source: "omt", "source-layer": "transportation", minzoom: 8, filter: vias(["motorway", "trunk", "primary"]),
+        layout: {"line-cap": "round", "line-join": "round"}, paint: {"line-color": c.via, "line-width": ancho(0.9, 9)}},
+      {id: "rios-nombre", type: "symbol", source: "omt", "source-layer": "waterway", minzoom: 12, filter: ["==", ["get", "class"], "river"],
+        layout: {"symbol-placement": "line", "text-field": ["coalesce", ["get", "name:es"], ["get", "name"]], "text-font": ["Noto Sans Italic"],
+                 "text-size": 12, "text-letter-spacing": 0.05},
+        paint: {"text-color": c.aguaTxt, "text-halo-color": c.halo, "text-halo-width": 1.5}},
+      {id: "lugares", type: "symbol", source: "omt", "source-layer": "place", minzoom: 9,
+        filter: ["in", ["get", "class"], ["literal", ["city", "town", "village", "hamlet"]]],
+        layout: {"text-field": ["coalesce", ["get", "name:es"], ["get", "name"]], "text-font": ["Noto Sans Regular"],
+                 "text-size": ["match", ["get", "class"], "city", 15, "town", 13, 11.5], "text-max-width": 8},
+        paint: {"text-color": c.texto, "text-halo-color": c.halo, "text-halo-width": 1.6}}
+    ]
+  };
+}
+let capaBase = null;
+function baseRaster() {
+  capaBase = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {attribution: '&copy; colaboradores de OpenStreetMap · datos: SITECALI-Res', maxZoom: 19, className: "base-gris"}).addTo(mapa);
+}
+async function mapaBase() {
+  try {
+    const cv = document.createElement("canvas");
+    if (!window.maplibregl || !L.maplibreGL || !(cv.getContext("webgl2") || cv.getContext("webgl"))) throw new Error("sin MapLibre o sin WebGL");
+    const st = await (await fetch(`${OFM}/styles/positron`)).json();   // solo para tomar la fuente vigente y las letras
+    const fuente = {omt: st.sources.openmaptiles, glyphs: st.glyphs};
+    capaBase = L.maplibreGL({style: estiloBase(esOscuro(), fuente), attributionControl: {customAttribution: ATRIB_BASE}}).addTo(mapa);
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () =>
+      capaBase.getMaplibreMap().setStyle(estiloBase(esOscuro(), fuente)));
+  } catch (e) {
+    console.warn("mapa base vectorial no disponible:", e);
+    baseRaster();
+  }
+}
+mapaBase();
+
+// Velo suave fuera de la ciudad y línea del contorno urbano: la zona rural se sigue leyendo (relieve, ríos,
+// corregimientos), pero la ciudad queda al frente. El contorno es el exterior de la unión de barrios y unidades
+// propias (los huecos interiores entre barrios se descartan).
+mapa.createPane("velo");
+mapa.getPane("velo").style.zIndex = 350;
+mapa.getPane("velo").style.pointerEvents = "none";
+function velo(fc) {
+  if (!window.turf) return;
+  try {
+    const u = turf.union(turf.featureCollection(fc.features.filter(f => f.geometry)));
+    const piezas = u.geometry.type === "Polygon" ? [u.geometry.coordinates] : u.geometry.coordinates;
+    const mundo = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
+    const contornos = piezas.map(p => p[0].map(([x, y]) => [y, x]));
+    L.polygon([mundo, ...contornos], {pane: "velo", className: "velo", interactive: false,
+      fillOpacity: 0.28, weight: 1.2, opacity: 0.55}).addTo(mapa);
+  } catch (e) { console.warn("velo:", e); }
+}
+
+function valor(p) { return lente.derivado ? lente.derivado(p) : p[lente.campo]; }
+
+function quintiles(vals) {
+  const v = vals.filter(x => x != null && isFinite(x)).sort((a, b) => a - b);
+  if (!v.length) return [];
+  return [0.2, 0.4, 0.6, 0.8].map(q => v[Math.floor(q * (v.length - 1))]);
+}
+function color(v) {
+  if (v == null || !isFinite(v)) return null;
+  let i = 0; while (i < cortes.length && v > cortes[i]) i++;
+  return lente.rampa[i];
+}
+function estilo(f) {
+  const p = f.properties, c = color(valor(p));
+  const sel = seleccion && (p.cod_barrio_2026 === seleccion);
+  return {
+    color: sel ? "#F0442E" : "#FFFFFF", weight: sel ? 3 : 0.6, opacity: 1,
+    fillColor: c || "#D8D2C5", fillOpacity: c ? 0.82 : 0.35, dashArray: c ? null : "2 3"
+  };
+}
+
+function leyenda() {
+  const el = document.getElementById("leyenda");
+  if (!cortes.length) { el.innerHTML = '<span class="nota">Sin datos para esta lente en este canal.</span>'; return; }
+  const lim = [null, ...cortes, null];
+  el.innerHTML = lente.rampa.map((c, i) => {
+    const a = lim[i], b = lim[i + 1];
+    const t = a == null ? `hasta ${lente.f(b)}` : b == null ? `más de ${lente.f(a)}` : `${lente.f(a)} a ${lente.f(b)}`;
+    return `<span><i style="background:${c}"></i>${t}</span>`;
+  }).join("") + `<span><i class="trama"></i>sin dato o bajo el piso de 300 personas</span>`;
+}
+
+function pintar() {
+  if (!barrios) return;
+  cortes = quintiles(barrios.features.map(f => valor(f.properties)));
+  capaBarrios.setStyle(estilo);
+  leyenda();
+  if (capaManzanas) capaManzanas.setStyle(estiloManzana);
+}
+
+function botones() {
+  const cont = document.getElementById("lentes");
+  const disponibles = LENTES.filter(l => !l.soloSiExiste || barrios.features.some(f => f.properties[l.campo] != null));
+  cont.innerHTML = "";
+  disponibles.forEach(l => {
+    const b = document.createElement("button");
+    b.textContent = l.nombre; b.setAttribute("aria-pressed", l === lente);
+    b.onclick = () => { lente = l; [...cont.children].forEach(x => x.setAttribute("aria-pressed", x === b)); pintar(); };
+    cont.appendChild(b);
+  });
+}
+
+// sexo y edad se expresan sobre la población en hogares (sin cárcel ni cuarteles); si no viene, sobre el total
+function baseHog(p) { return p.poblacion_hogares ?? p.poblacion; }
+function fila(nombre, v, f) { return `<tr><td>${nombre}</td><td class="v">${v == null ? "—" : f(v)}</td></tr>`; }
+
+function ficha(p) {
+  const pct = (x) => (x != null && baseHog(p) ? fmt1.format(100 * x / baseHog(p)) + " %" : "");
+  const conLea = p.poblacion_lea != null && p.poblacion_lea > 0;
+  let h = `<h2>${p.barrio}</h2><div class="sub">${p.categoria || ""} · comuna ${p.comuna || "—"}</div><table>`;
+  h += fila("Población 2026", p.poblacion, v => fmt.format(v));
+  h += fila("Intervalo de 90 %", p.p05 != null ? [p.p05, p.p95] : null, v => `${fmt.format(v[0])} – ${fmt.format(v[1])}`);
+  h += fila("Densidad", p.densidad_hab_ha, v => fmt.format(v) + " hab/ha");
+  if (conLea) {
+    h += fila("En lugares especiales de alojamiento", p.poblacion_lea, v => fmt.format(v));
+    h += fila("En hogares", p.poblacion_hogares, v => fmt.format(v));
+  }
+  h += fila("Mujeres", p.mujeres, v => `${fmt.format(v)} <small>${pct(v)}</small>`);
+  h += fila("Hombres", p.hombres, v => `${fmt.format(v)} <small>${pct(v)}</small>`);
+  h += fila("Jóvenes (14 a 28 años)", p.jovenes, v => `${fmt.format(v)} <small>${pct(v)}</small>`);
+  h += fila("Personas mayores (60+)", p.personas_mayores, v => `${fmt.format(v)} <small>${pct(v)}</small>`);
+  h += fila("Índice de envejecimiento", p.indice_envejecimiento, v => fmt.format(v));
+  h += fila("Tamaño del hogar (2018)", p.tamano_hogar_2018, v => fmt1.format(v));
+  if ("ipm_2018_pct" in p) h += fila("IPM 2018", p.ipm_2018_pct, v => fmt1.format(v) + " %");
+  h += fila(p.calor_ponderado_por_poblacion === false ? "Calor de superficie (media de sus manzanas)" : "Calor de superficie (donde vive la gente)",
+            p.calor_anomalia_c, v => (v > 0 ? "+" : "") + fmt1.format(v) + " °C");
+  if ("pct_quinto_caliente" in p) h += fila("Gente en el quinto más caliente", p.pct_quinto_caliente, v => fmt1.format(v) + " %");
+  h += fila("Dosel ≥ 5 m", p.pct_dosel_5m, v => fmt1.format(v) + " %");
+  h += "</table>";
+  const avisos = [];
+  if (p.bajo_piso_300 && modo === "publico") avisos.push((conLea ? "Tiene menos de 300 personas en hogares" : "Tiene menos de 300 personas") + ": se publica el total con su intervalo y las capas del territorio (calor y dosel), sin desgloses ni índices de personas.");
+  if (conLea) avisos.push(definiciones.lea || "Incluye personas en lugares especiales de alojamiento; sexo y edad se calculan sin ellas.");
+  if (p.es_sector) avisos.push("Es un sector del decreto de 2026, no un barrio residencial.");
+  if (p.unidad_propia || p.categoria === "Unidad propia SITECALI-Res") avisos.push(definiciones.unidades_propias || "Unidad propia de SITECALI-Res.");
+  if (avisos.length) h += `<div class="aviso">${avisos.join("<br>")}</div>`;
+  h += `<div class="piramide" id="piramide"></div>`;
+  document.getElementById("ficha").innerHTML = h;
+}
+
+// Pirámide: porcentaje de la población de cada año; 2026 en barras, 2018 en contorno. Barras suprimidas («menos de 5») con trama.
+async function piramide(unidad, titulo) {
+  const cont = document.getElementById("piramide");
+  if (!cont) return;
+  let d;
+  try { const r = await fetch(`${API}/piramide/${encodeURIComponent(unidad)}`); if (!r.ok) { cont.innerHTML = ""; return; } d = await r.json(); }
+  catch (e) { cont.innerHTML = ""; return; }
+  const anios = [...new Set(d.grupos.map(g => g.vigencia))].sort();
+  const reciente = anios[anios.length - 1], previo = anios[0];
+  const edades = [...new Set(d.grupos.map(g => g.edad_desde))].sort((a, b) => a - b);
+  const tot = {}; d.grupos.forEach(g => { tot[g.vigencia] = (tot[g.vigencia] || 0) + (g.personas || 0); });
+  const val = (v, s, e) => { const g = d.grupos.find(x => x.vigencia === v && x.sexo === s && x.edad_desde === e); return g ? g.personas : undefined; };
+  const pct = (v, s, e) => { const x = val(v, s, e); return x == null ? null : 100 * x / tot[v]; };
+  let max = 0; anios.forEach(v => ["hombre", "mujer"].forEach(s => edades.forEach(e => { const x = pct(v, s, e); if (x > max) max = x; })));
+  // Convención de pirámide: grupos quinquenales rotulados en el eje central (0–4, 5–9 … 85+), hombres a la izquierda,
+  // mujeres a la derecha, eje horizontal simétrico en % de la población total de la unidad, con marcas y rejilla.
+  const paso = max <= 4 ? 1 : max <= 10 ? 2 : 5;
+  max = Math.max(paso, Math.ceil(max / paso) * paso);
+  const W = 340, fila = 12, medio = 24, y0 = 34, H = y0 + edades.length * fila + 60, cx = W / 2, ancho = cx - medio - 8;
+  const esc = x => x / max * ancho;
+  const rotulo = e => { const g = d.grupos.find(x => x.edad_desde === e); return g && g.edad_hasta < 0 ? `${e}+` : `${e}–${g ? g.edad_hasta : e + 4}`; };
+  const yb = y0 + edades.length * fila;
+  let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Pirámide de población de ${titulo}, ${reciente}">
+    <defs><pattern id="trama" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="4" fill="#D8D2C5"/></pattern></defs>
+    <text class="tit" x="0" y="12">Pirámide de población ${reciente} <tspan class="eje">· personas en hogares</tspan></text>
+    <text class="eje" x="${cx}" y="${y0 - 4}" text-anchor="middle">Edad</text>`;
+  // rejilla y marcas del eje (simétricas)
+  for (let t = 0; t <= max; t += paso) {
+    [-1, 1].forEach(lado => {
+      if (t === 0 && lado > 0) return;
+      const xs = t === 0 ? [cx - medio, cx + medio] : [lado < 0 ? cx - medio - esc(t) : cx + medio + esc(t)];
+      xs.forEach(x => {
+        svg += `<line x1="${x}" x2="${x}" y1="${y0}" y2="${yb}" stroke="#D8D2C5" stroke-width="${t === 0 ? 1 : 0.6}"/>`;
+        svg += `<text class="eje" x="${x}" y="${yb + 11}" text-anchor="middle">${t}</text>`;
+      });
+    });
+  }
+  svg += `<text class="eje" x="${cx}" y="${yb + 25}" text-anchor="middle">% de la población total de la unidad</text>`;
+  // leyenda abajo, centrada, como en las pirámides estándar
+  const yl = yb + 44, conPrevio = previo !== reciente, x1 = conPrevio ? cx - 128 : cx - 76;
+  svg += `<rect x="${x1}" y="${yl - 8}" width="9" height="9" fill="#0F6E8C"/><text class="eje" x="${x1 + 13}" y="${yl}">Hombres ${reciente}</text>`;
+  svg += `<rect x="${x1 + 90}" y="${yl - 8}" width="9" height="9" fill="#C98A1B"/><text class="eje" x="${x1 + 103}" y="${yl}">Mujeres ${reciente}</text>`;
+  if (conPrevio) svg += `<line x1="${x1 + 186}" x2="${x1 + 186}" y1="${yl - 9}" y2="${yl + 2}" stroke="var(--txt)" stroke-width="1.6"/><text class="eje" x="${x1 + 191}" y="${yl}">Contorno ${previo}</text>`;
+  edades.slice().reverse().forEach((e, i) => {
+    const y = y0 + i * fila + 1, etiqueta = rotulo(e);
+    [["hombre", -1, "#0F6E8C"], ["mujer", 1, "#C98A1B"]].forEach(([s, lado, col]) => {
+      const x = pct(reciente, s, e), x0 = pct(previo, s, e);
+      if (x == null) { const w = 6; svg += `<rect x="${lado < 0 ? cx - medio - w : cx + medio}" y="${y}" width="${w}" height="${fila - 2}" fill="url(#trama)"><title>menos de 5</title></rect>`; }
+      else { const w = esc(x); svg += `<rect x="${lado < 0 ? cx - medio - w : cx + medio}" y="${y}" width="${w}" height="${fila - 2}" fill="${col}"><title>${s === "hombre" ? "Hombres" : "Mujeres"} ${etiqueta}: ${fmt1.format(x)} %</title></rect>`; }
+      if (x0 != null && previo !== reciente) { const w0 = esc(x0); const xx = lado < 0 ? cx - medio - w0 : cx + medio + w0;
+        svg += `<line x1="${xx}" x2="${xx}" y1="${y}" y2="${y + fila - 2}" stroke="var(--txt)" stroke-width="1.4"><title>${previo}: ${fmt1.format(x0)} %</title></line>`; }
+    });
+    svg += `<text class="eje" x="${cx}" y="${y + fila - 3}" text-anchor="middle">${etiqueta}</text>`;
+  });
+  svg += `</svg>`;
+  cont.innerHTML = svg;
+}
+
+function estiloManzana(f) {
+  const c = color(valor(f.properties));
+  return {color: "#FFFFFF", weight: 0.4, fillColor: c || "#D8D2C5", fillOpacity: c ? 0.9 : 0.3};
+}
+
+async function manzanas() {
+  if (capaManzanas) { mapa.removeLayer(capaManzanas); capaManzanas = null; }
+  if (modo !== "interno" || !seleccion || !document.getElementById("verManzanas").checked) return;
+  const r = await fetch(`${API}/manzanas?barrio=${encodeURIComponent(seleccion)}`);
+  if (!r.ok) return;
+  const gj = await r.json();
+  capaManzanas = L.geoJSON(gj, {style: estiloManzana, onEachFeature: (f, l) => l.on("click", e => {
+    L.DomEvent.stopPropagation(e); ficha({...f.properties, barrio: `Manzana ${f.properties.cod_manzana_2025.slice(-6)}`, categoria: f.properties.barrio});
+  })}).addTo(mapa);
+}
+
+function seleccionar(cod) {
+  seleccion = cod;
+  const f = barrios.features.find(x => x.properties.cod_barrio_2026 === cod);
+  if (!f) return;
+  ficha(f.properties);
+  piramide(cod, f.properties.barrio);
+  pintar();
+  const capa = capaBarrios.getLayers().find(l => l.feature.properties.cod_barrio_2026 === cod);
+  if (capa) mapa.fitBounds(capa.getBounds(), {maxZoom: 15, padding: [20, 20]});
+  manzanas();
+}
+
+async function iniciar() {
+  try {
+    const m = await (await fetch(`${API}/modo`)).json();
+    modo = m.modo;
+  } catch (e) { /* sin api: se queda en público */ }
+  const etiqueta = document.getElementById("modo");
+  etiqueta.textContent = modo === "interno" ? "canal interno · uso del centro" : "canal público";
+  etiqueta.classList.toggle("interno", modo === "interno");
+  document.getElementById("interruptor").classList.toggle("visible", modo === "interno");
+  document.getElementById("verManzanas").onchange = manzanas;
+
+  const r = await fetch(`${API}/barrios`);
+  document.getElementById("pod").textContent = "servido por " + (r.headers.get("X-Pod") || "—");
+  barrios = await r.json();
+  try {
+    const d = await (await fetch(`${API}/definiciones`)).json();
+    definiciones = d.definiciones || {};
+    document.getElementById("corte").textContent = "corte " + (d.generado || "—").slice(0, 10) + " · R3 " + (definiciones.vigencia || "");
+    document.getElementById("notas").innerHTML = [definiciones.poblacion, definiciones.regla_publica, definiciones.jovenes,
+      definiciones.estructura, definiciones.lea, definiciones.calor_anomalia_c, definiciones.pct_dosel_5m, definiciones.unidades_propias].filter(Boolean).join("<br><br>");
+  } catch (e) {}
+  capaBarrios = L.geoJSON(barrios, {style: estilo, onEachFeature: (f, l) => {
+    l.on("click", () => seleccionar(f.properties.cod_barrio_2026));
+    l.bindTooltip(f.properties.barrio, {sticky: true, direction: "top"});
+  }}).addTo(mapa);
+  mapa.fitBounds(capaBarrios.getBounds(), {padding: [10, 10]});
+  setTimeout(() => velo(barrios), 0);
+  document.getElementById("lista").innerHTML = barrios.features.map(f => `<option value="${f.properties.barrio}">`).join("");
+  document.getElementById("buscar").onchange = (e) => {
+    const f = barrios.features.find(x => x.properties.barrio.toLowerCase() === e.target.value.toLowerCase());
+    if (f) seleccionar(f.properties.cod_barrio_2026);
+  };
+  botones();
+  pintar();
+}
+iniciar();
+</script>
+</body>
+</html>

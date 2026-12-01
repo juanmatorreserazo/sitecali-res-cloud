@@ -1,0 +1,17 @@
+# AKS (nube pública, Chile Central): solo el canal público. Las imágenes vienen del ACR privado conectado
+# al clúster (az aks update --attach-acr). REGISTRO se reemplaza por el nombre del registro (ver LEEME.md).
+# Esta variante no incluye interno.yaml: la escala de manzana no sale del computador.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+patches:
+  - target: {kind: Gateway, name: puerta-sitecali}
+    patch: |-
+      - op: replace
+        path: /spec/gatewayClassName
+        value: approuting-istio
+images:
+  - {name: sitecali/api, newName: REGISTRO.azurecr.io/sitecali/api, newTag: 1.0.0}
+  - {name: sitecali/visor, newName: REGISTRO.azurecr.io/sitecali/visor, newTag: 1.0.5}
+  - {name: sitecali/carga-publico, newName: REGISTRO.azurecr.io/sitecali/carga-publico, newTag: 1.0.1}

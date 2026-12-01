@@ -1,0 +1,4 @@
+k8s/
+*.md
+**/__pycache__
+pruebas/
