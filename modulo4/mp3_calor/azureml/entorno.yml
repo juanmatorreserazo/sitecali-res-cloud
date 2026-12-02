@@ -1,0 +1,6 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+name: entorno-calor
+version: 1
+description: Python 3.11 con scikit-learn 1.5.2, pandas y el servidor de inferencia; el mismo para entrenar y para el endpoint.
+image: mcr.microsoft.com/azureml/openmpi4.1.0-ubuntu22.04:latest
+conda_file: conda.yml

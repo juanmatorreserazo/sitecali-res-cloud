@@ -1,0 +1,13 @@
+name: entorno-calor
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - scikit-learn==1.5.2
+      - pandas==2.2.3
+      - pyarrow
+      - joblib
+      - azureml-mlflow
+      - azureml-inference-server-http

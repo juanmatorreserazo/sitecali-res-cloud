@@ -1,0 +1,4 @@
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineEndpoint.schema.json
+name: calor-sitecali
+description: Anomalía de calor de superficie por manzana y escenario de más dosel (SITECALI-Res, Microproyecto 3).
+auth_mode: key
