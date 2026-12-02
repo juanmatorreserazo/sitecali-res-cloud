@@ -1,7 +1,7 @@
 $schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
-display_name: entrenar-calor-manzana
+display_name: entrenar-calor-manzana-v3
 experiment_name: mp3-calor-manzana
-description: Lineal frente a árboles potenciados, validación al azar y por comunas, escenario de +10 puntos de dosel.
+description: "v3: lineal frente a árboles potenciados, validación al azar y por comunas, importancia por grupos, valle plano, curvas de río y verde, vegetación de la celda de 100 m."
 code: ../src
 command: >-
   python entrenar.py
@@ -11,7 +11,7 @@ command: >-
 inputs:
   datos:
     type: uri_file
-    path: azureml:tabla-calor-manzana:1
+    path: azureml:tabla-calor-manzana:2
 outputs:
   modelo:
     type: custom_model

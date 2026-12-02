@@ -1,7 +1,7 @@
 $schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
 name: azul
 endpoint_name: calor-sitecali
-model: azureml:modelo-calor-manzana:1
+model: azureml:modelo-calor-manzana:2
 code_configuration:
   code: ../despliegue
   scoring_script: score.py

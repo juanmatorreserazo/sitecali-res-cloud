@@ -16,6 +16,11 @@ Versión 2 (2-dic-2026): agrega la importancia por grupos de variables (el dosel
 parecidas que, medidas una por una, se reparten el peso), repite la validación por comunas solo en el valle
 plano (altitud hasta 960 m y pendiente menor de 5 %, donde vive la mayor parte de la población) y registra
 dos curvas de dependencia parcial: el calor predicho según la distancia al río y según el aumento de dosel.
+
+Versión 3 (2-dic-2026): agrega la vegetación de la celda de 100 m donde cae la manzana (NDVI y fracción verde
+de Sentinel-2 2022-2026, copa del censo arbóreo). El escenario pasa a ser «verde»: una fracción de la celda que
+cambia de superficie dura a copa de árbol (por defecto 10 %), que sube a la vez el dosel de la manzana, la fracción
+verde y la copa de la celda, y el NDVI en 0,6 por cada unidad de fracción convertida.
 """
 import argparse, json, pathlib
 import numpy as np, pandas as pd, joblib
@@ -36,13 +41,15 @@ except ImportError:
 
 OBJETIVO = "lst_anom_todas"
 DOSEL = ["frac_dosel_2m", "frac_dosel_5m", "h_media_m"]
-NUM = DOSEL + ["esp5_area_ha", "esp5_compacidad", "esp5_far_constr", "esp5_elev_m", "esp5_pend_media_pct",
+VEG_CELDA = ["ndvi_celda", "veg_frac_celda", "copa_m2_celda"]
+NUM = DOSEL + VEG_CELDA + ["esp5_area_ha", "esp5_compacidad", "esp5_far_constr", "esp5_elev_m", "esp5_pend_media_pct",
                "agu_dist_cuerpo_agua_m", "agu_dist_rio_m", "epe_m2_300m", "dist_epe_m", "buf300_frac_vacio",
                "buf300_frac_manzanas", "dist_centro_m", "dist_via_arteria_m"]
 CAT = ["e3m_tipo_vivienda"]
 VARIABLES = NUM + CAT
-AUMENTO = 0.10  # escenario: 10 puntos más de cobertura de dosel
+AUMENTO = 0.10  # escenario: 10 % de la celda pasa de superficie dura a copa de árbol
 GRUPOS = {"dosel": DOSEL,
+          "vegetacion_celda": VEG_CELDA,
           "relieve": ["esp5_elev_m", "esp5_pend_media_pct"],
           "construccion_forma": ["esp5_far_constr", "esp5_area_ha", "esp5_compacidad", "e3m_tipo_vivienda"],
           "agua": ["agu_dist_cuerpo_agua_m", "agu_dist_rio_m"],
@@ -66,7 +73,7 @@ def arboles():
         ("cat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan), CAT)],
         verbose_feature_names_out=False).set_output(transform="pandas")
     # más dosel nunca puede subir el calor predicho (-1 = decreciente)
-    mono = {c: -1 for c in DOSEL}
+    mono = {c: -1 for c in DOSEL + VEG_CELDA}
     hgb = HistGradientBoostingRegressor(max_iter=400, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=40,
                                         l2_regularization=1.0, categorical_features=CAT, monotonic_cst=mono,
                                         random_state=0)
@@ -74,9 +81,12 @@ def arboles():
 
 
 def escenario(X, aumento=AUMENTO):
+    """Una fracción 'aumento' de la celda (y de la manzana) pasa de superficie dura a copa de árbol."""
     X2 = X.copy()
-    for c in ["frac_dosel_2m", "frac_dosel_5m"]:
+    for c in ["frac_dosel_2m", "frac_dosel_5m", "veg_frac_celda"]:
         X2[c] = (X2[c] + aumento).clip(upper=1.0)
+    X2["ndvi_celda"] = (X2["ndvi_celda"] + 0.6 * aumento).clip(upper=0.9)
+    X2["copa_m2_celda"] = (X2["copa_m2_celda"] + 10000.0 * aumento).clip(upper=10000.0)
     return X2
 
 
@@ -178,15 +188,15 @@ def main():
         rio, dos = curvas(mz, Xz)
         esc = float((mz.predict(escenario(Xz)) - mz.predict(Xz)).mean())
         r2z, maez = r2_score(yz, pred_z), mean_absolute_error(yz, pred_z)
-        print(f"[{zona}] manzanas {len(Xz)} · árboles por comunas R2 {r2z:.3f} MAE {maez:.2f} °C · escenario +10 puntos {esc:.2f} °C")
+        print(f"[{zona}] manzanas {len(Xz)} · árboles por comunas R2 {r2z:.3f} MAE {maez:.2f} °C · escenario verde {esc:.2f} °C")
         print(f"[{zona}] importancia por grupos: " + " · ".join(f"{k} {v:.3f}" for k, v in imp_z.items()))
         print(f"[{zona}] calor predicho según distancia al río: " +
               " · ".join(f"{d} m {v:+.2f}" for d, v in zip(DIST_RIO, rio)))
-        print(f"[{zona}] calor predicho según dosel sumado: " +
+        print(f"[{zona}] calor predicho según fracción de la celda convertida a copa: " +
               " · ".join(f"+{d*100:.0f} {v:+.2f}" for d, v in zip(DELTA_DOSEL, dos)))
         resumen_v2[zona] = {"manzanas": int(len(Xz)), "r2_comunas": r2z, "mae_comunas": maez, "escenario": esc,
                             "importancia_grupos": imp_z.to_dict(), "curva_rio": dict(zip(DIST_RIO, rio)),
-                            "curva_dosel": dict(zip(DELTA_DOSEL, dos))}
+                            "curva_verde": dict(zip(DELTA_DOSEL, dos))}
         if mlflow:
             mlflow.log_metrics({f"{zona}_arboles_comunas_r2": r2z, f"{zona}_arboles_comunas_mae": maez,
                                 f"{zona}_escenario_media": esc})
@@ -194,13 +204,13 @@ def main():
             for d, v in zip(DIST_RIO, rio):
                 mlflow.log_metric(f"{zona}_curva_rio", v, step=int(d))
             for d, v in zip(DELTA_DOSEL, dos):
-                mlflow.log_metric(f"{zona}_curva_dosel", v, step=int(round(d * 100)))
+                mlflow.log_metric(f"{zona}_curva_verde", v, step=int(round(d * 100)))
 
     final = arboles().fit(X, y)
     lin = lineal().fit(X, y)
     d_arb = final.predict(escenario(X)) - final.predict(X)
     d_lin = lin.predict(escenario(X)) - lin.predict(X)
-    print(f"Escenario +{AUMENTO*100:.0f} puntos de dosel: árboles {d_arb.mean():.2f} °C, lineal {d_lin.mean():.2f} °C")
+    print(f"Escenario verde ({AUMENTO*100:.0f} % de la celda a copa de árbol): árboles {d_arb.mean():.2f} °C, lineal {d_lin.mean():.2f} °C")
     if mlflow:
         mlflow.log_metrics({"escenario_arboles_media": float(d_arb.mean()), "escenario_lineal_media": float(d_lin.mean()),
                             "escenario_arboles_p10": float(np.percentile(d_arb, 10)),

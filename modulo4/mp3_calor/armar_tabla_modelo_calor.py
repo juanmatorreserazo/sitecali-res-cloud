@@ -7,16 +7,22 @@ Lee cuatro tablas de la canónica marcadas «publico» en sus catálogos:
   dosel/dosel_chmv2_manzana_2025.parquet    cobertura y altura de los árboles
   ciudad/medidas_manzana_2025.parquet       construcción, forma, relieve, agua, espacio público, ubicación
   territorio/manzana_2025_territorio.parquet barrio y comuna (para validar por bloques y agregar por barrio)
+  calor/calor_celdas_100m.parquet           vegetación de la celda de 100 m donde cae la manzana (versión 2 de la tabla)
+  unidades/manzana_2025.parquet             geometría, solo para ubicar cada manzana en su celda
 
 De medidas_manzana_2025 se leen SOLO las columnas físicas de la lista de abajo; la densidad de población,
 los indicadores por habitante, los escolares y los de transporte no se abren. No entra población ni IPM.
 
 Escribe en la carpeta de salida:
-  tabla_modelo_calor_manzana.parquet   la tabla que, si Juan Manuel la aprueba, sube a Azure ML
-  resumen_tabla_modelo_calor.txt       solo agregados: filas, cruces, vacíos, rangos y correlaciones
+  tabla_modelo_calor_manzana_v2.parquet   la tabla que, si Juan Manuel la aprueba, sube a Azure ML
+  resumen_tabla_modelo_calor_v2.txt       solo agregados: filas, cruces, vacíos, rangos y correlaciones
+
+Versión 2 (2-dic-2026): agrega la vegetación de la celda de 100 m que contiene el punto interior de la manzana
+(NDVI y fracción verde de Sentinel-2 2022-2026, copa del censo arbóreo del DAGMA). La prueba de escala mostró que,
+en el valle plano, esa vegetación se asocia con el calor mucho más que el dosel medido dentro de la manzana.
 """
 import sys, pathlib, datetime
-import pandas as pd
+import numpy as np, pandas as pd, geopandas as gpd
 
 CAN = pathlib.Path(sys.argv[1]); OUT = pathlib.Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
 
@@ -39,6 +45,7 @@ MEDIDAS = {  # columna: qué mide
     "e3m_tipo_vivienda": "casas, apartamentos o mixto (catastro 2023)",
 }
 TERR = ["cod_barrio_2026", "barrio_2026", "comuna_2026", "clase"]
+VEG = {"ndvi_celda": "ndvi", "veg_frac_celda": "veg_frac", "copa_m2_celda": "copa_m2"}
 
 lineas = []
 def p(t=""):
@@ -82,7 +89,18 @@ p(f"  con más del 20 % de nube en el dosel (se marcan, no se quitan): {nubosas}
 t["dosel_confiable"] = (t["frac_nube"] <= 0.2).astype("int8")
 p(f"  comunas: {t['comuna_2026'].nunique()} · barrios: {t['cod_barrio_2026'].nunique()}")
 
-num = OBJETIVO + DOSEL + [c for c in MEDIDAS if c != "e3m_tipo_vivienda"]
+mz = gpd.read_parquet(CAN / "unidades/manzana_2025.parquet", columns=["cod_manzana_2025", "geometry"])
+mz["cod_manzana_2025"] = norm(mz["cod_manzana_2025"])
+mz = mz[mz["cod_manzana_2025"].isin(t["cod_manzana_2025"])].to_crs(32618)
+pt = mz.geometry.representative_point()
+mz["celda"] = (np.floor(pt.x / 100) * 100000 + np.floor(pt.y / 100)).astype("int64")
+cel = pd.read_parquet(CAN / "calor/calor_celdas_100m.parquet", columns=["celda"] + list(VEG.values()))
+cel = cel.rename(columns={v: k for k, v in VEG.items()})
+t = t.merge(mz[["cod_manzana_2025", "celda"]], on="cod_manzana_2025", how="left").merge(cel, on="celda", how="left")
+p(f"  con celda de 100 m con vegetación: {int(t['ndvi_celda'].notna().sum())} (las demás quedan vacías; el modelo las maneja)")
+t["copa_m2_celda"] = t["copa_m2_celda"].where(t["ndvi_celda"].notna())
+
+num = OBJETIVO + DOSEL + list(VEG) + [c for c in MEDIDAS if c != "e3m_tipo_vivienda"]
 p()
 p("Vacíos y rangos (percentiles 1, 50 y 99)")
 for c in num:
@@ -97,11 +115,11 @@ cor = {c: pd.to_numeric(t[c], errors="coerce").corr(t["lst_anom_todas"], method=
 for c, r in sorted(cor.items(), key=lambda x: -abs(x[1])):
     p(f"  {c:24s} {r:+.3f}")
 
-cols = ["cod_manzana_2025", "cod_barrio_2026", "barrio_2026", "comuna_2026"] + OBJETIVO + DOSEL + ["dosel_confiable"] + list(MEDIDAS)
+cols = ["cod_manzana_2025", "cod_barrio_2026", "barrio_2026", "comuna_2026"] + OBJETIVO + DOSEL + ["dosel_confiable"] + list(VEG) + list(MEDIDAS)
 t = t[cols].reset_index(drop=True)
-t.to_parquet(OUT / "tabla_modelo_calor_manzana.parquet", index=False)
+t.to_parquet(OUT / "tabla_modelo_calor_manzana_v2.parquet", index=False)
 p()
 p(f"Tabla escrita: {len(t)} filas × {len(cols)} columnas")
 p("Columnas: " + ", ".join(cols))
 p("No contiene población, densidad, IPM ni indicadores por habitante.")
-(OUT / "resumen_tabla_modelo_calor.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
+(OUT / "resumen_tabla_modelo_calor_v2.txt").write_text("\n".join(lineas) + "\n", encoding="utf-8")
