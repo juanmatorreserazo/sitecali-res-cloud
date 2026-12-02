@@ -1,0 +1,31 @@
+Prueba de escala con celdas de 100 m · 2026-12-02 11:52 (salida de modulo4/mp3_calor/prueba_celdas_100m.bat; solo agregados)
+Manzanas del modelo ubicadas en una celda: 14661 · celdas con calor y manzanas del modelo: 7752 · en el valle plano: 4617
+
+Spearman con la anomalía de calor, valle plano
+  manzana · dosel 5 m (CHMv2 2013-2019)           -0.041   (n=9854)
+  manzana · dosel 2 m (CHMv2 2013-2019)           -0.029
+  celda · dosel 5 m promedio de sus manzanas      -0.123   (n=4617)
+  celda · NDVI Sentinel-2 2022-2026               -0.661
+  celda · fracción con vegetación (NDVI > 0,5)    -0.645
+  celda · copa del censo arbóreo (m²)             -0.445
+  celda · fracción cubierta por manzanas          -0.010
+
+Mediana de la anomalía por quintil de NDVI de la celda, valle plano
+  Q1 (menos verde)   celdas   927 · NDVI 0.07 · calor +3.58 °C · fracción manzana 0.73
+  Q2                 celdas   920 · NDVI 0.11 · calor +3.20 °C · fracción manzana 0.70
+  Q3                 celdas   925 · NDVI 0.15 · calor +2.86 °C · fracción manzana 0.68
+  Q4                 celdas   923 · NDVI 0.22 · calor +2.15 °C · fracción manzana 0.68
+  Q5 (más verde)     celdas   922 · NDVI 0.34 · calor +0.99 °C · fracción manzana 0.72
+
+Regresión lineal estandarizada en el valle plano (coeficiente = °C por una desviación estándar)
+  celdas 4281 · R² 0.517 · ndvi -0.91 · frac_manzana -0.01 · log_rio +0.18 · constr -0.06 · dist_centro -0.26
+  igual con el dosel de CHMv2 en vez del NDVI: celdas 4279 · R² 0.205 · dosel5_mz -0.26 · frac_manzana +0.08 · log_rio +0.45 · constr +0.00 · dist_centro -0.26
+
+Mediana de la anomalía por distancia de la celda al río (mínimo de sus manzanas), valle plano
+  [0, 100)        celdas    83 · calor -0.15 °C · NDVI 0.33
+  [100, 200)      celdas   214 · calor +1.68 °C · NDVI 0.20
+  [200, 300)      celdas   213 · calor +2.25 °C · NDVI 0.18
+  [300, 500)      celdas   332 · calor +2.46 °C · NDVI 0.16
+  [500, 1000)     celdas   877 · calor +2.34 °C · NDVI 0.17
+  [1000, 2000)    celdas  1330 · calor +2.72 °C · NDVI 0.15
+  [2000, más)     celdas  1276 · calor +3.27 °C · NDVI 0.11

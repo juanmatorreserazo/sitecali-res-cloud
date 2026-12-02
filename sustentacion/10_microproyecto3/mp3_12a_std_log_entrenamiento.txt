@@ -1,0 +1,28 @@
+Salida del trabajo entrenar-calor-manzana (elated_ball_j8qq7rb4hk), Azure ML, workspace mlw-sitecali, Spain Central, 2-dic-2026.
+Copiada de Salidas y registros > user_logs > std_log.txt en el estudio.
+
+Manzanas: 14661 · comunas: 22 · variables: 17
+lineal   validación azar     R2 0.540  MAE 1.08 °C  RMSE 1.42 °C
+lineal   validación comunas  R2 0.425  MAE 1.19 °C  RMSE 1.59 °C
+arboles  validación azar     R2 0.848  MAE 0.62 °C  RMSE 0.82 °C
+arboles  validación comunas  R2 0.538  MAE 1.10 °C  RMSE 1.43 °C
+Importancia (aumento del error en °C al desordenar la variable, comunas no vistas):
+  esp5_elev_m              0.577
+  dist_centro_m            0.167
+  buf300_frac_manzanas     0.090
+  agu_dist_rio_m           0.052
+  dist_epe_m               0.046
+  esp5_far_constr          0.029
+  e3m_tipo_vivienda        0.028
+  buf300_frac_vacio        0.027
+  frac_dosel_2m            0.026
+  esp5_area_ha             0.026
+  dist_via_arteria_m       0.013
+  frac_dosel_5m            0.012
+  h_media_m                0.010
+  agu_dist_cuerpo_agua_m   0.009
+  esp5_compacidad          0.008
+  epe_m2_300m              0.008
+  esp5_pend_media_pct      -0.001
+Escenario +10 puntos de dosel: árboles -0.20 °C, lineal -0.33 °C
+Listo: modelo y predicciones guardados.

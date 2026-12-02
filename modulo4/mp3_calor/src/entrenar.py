@@ -11,6 +11,11 @@ La validación por comunas es la honesta: las manzanas vecinas se parecen y el p
 Deja el modelo de árboles entrenado con todas las manzanas, las métricas (MLflow), la importancia de cada
 variable medida en las comunas que el modelo no vio, y por manzana la predicción fuera de muestra y el
 cambio predicho si el dosel sube 10 puntos. No usa población ni IPM.
+
+Versión 2 (2-dic-2026): agrega la importancia por grupos de variables (el dosel tiene tres variables
+parecidas que, medidas una por una, se reparten el peso), repite la validación por comunas solo en el valle
+plano (altitud hasta 960 m y pendiente menor de 5 %, donde vive la mayor parte de la población) y registra
+dos curvas de dependencia parcial: el calor predicho según la distancia al río y según el aumento de dosel.
 """
 import argparse, json, pathlib
 import numpy as np, pandas as pd, joblib
@@ -37,6 +42,15 @@ NUM = DOSEL + ["esp5_area_ha", "esp5_compacidad", "esp5_far_constr", "esp5_elev_
 CAT = ["e3m_tipo_vivienda"]
 VARIABLES = NUM + CAT
 AUMENTO = 0.10  # escenario: 10 puntos más de cobertura de dosel
+GRUPOS = {"dosel": DOSEL,
+          "relieve": ["esp5_elev_m", "esp5_pend_media_pct"],
+          "construccion_forma": ["esp5_far_constr", "esp5_area_ha", "esp5_compacidad", "e3m_tipo_vivienda"],
+          "agua": ["agu_dist_cuerpo_agua_m", "agu_dist_rio_m"],
+          "espacio_publico": ["epe_m2_300m", "dist_epe_m"],
+          "entorno_300m": ["buf300_frac_vacio", "buf300_frac_manzanas"],
+          "ubicacion": ["dist_centro_m", "dist_via_arteria_m"]}
+DIST_RIO = [25, 50, 100, 150, 200, 300, 500, 1000, 2000, 3000]
+DELTA_DOSEL = [0.0, 0.05, 0.10, 0.20, 0.30]
 
 
 def lineal():
@@ -59,11 +73,47 @@ def arboles():
     return make_pipeline(pre, hgb)
 
 
-def escenario(X):
+def escenario(X, aumento=AUMENTO):
     X2 = X.copy()
     for c in ["frac_dosel_2m", "frac_dosel_5m"]:
-        X2[c] = (X2[c] + AUMENTO).clip(upper=1.0)
+        X2[c] = (X2[c] + aumento).clip(upper=1.0)
     return X2
+
+
+def importancia_grupos(m, Xp, yp, rng, repeticiones=3):
+    """Aumento del error medio (°C) al desordenar juntas todas las variables de cada grupo."""
+    base = mean_absolute_error(yp, m.predict(Xp))
+    out = {}
+    for g, cols in GRUPOS.items():
+        s = []
+        for _ in range(repeticiones):
+            Xq = Xp.copy()
+            Xq[cols] = Xq[cols].values[rng.permutation(len(Xq))]
+            s.append(mean_absolute_error(yp, m.predict(Xq)) - base)
+        out[g] = float(np.mean(s))
+    return out
+
+
+def validar_comunas(X, y, g, con_importancia=True):
+    """Árboles con validación por comunas: predicción fuera de muestra e importancia por grupos."""
+    pred, grupos, rng = np.zeros(len(X)), [], np.random.default_rng(0)
+    for ent, pru in GroupKFold(5).split(X, y, g):
+        m = arboles().fit(X.iloc[ent], y.iloc[ent])
+        pred[pru] = m.predict(X.iloc[pru])
+        if con_importancia:
+            grupos.append(importancia_grupos(m, X.iloc[pru], y.iloc[pru], rng))
+    imp = pd.DataFrame(grupos).mean().sort_values(ascending=False) if grupos else None
+    return pred, imp
+
+
+def curvas(m, X):
+    """Dependencia parcial: calor predicho medio al fijar la distancia al río o al sumar dosel."""
+    rio = []
+    for v in DIST_RIO:
+        Xq = X.copy(); Xq["agu_dist_rio_m"] = float(v)
+        rio.append(float(m.predict(Xq).mean()))
+    dosel = [float(m.predict(escenario(X, d)).mean()) for d in DELTA_DOSEL]
+    return rio, dosel
 
 
 def preparar(t):
@@ -118,6 +168,34 @@ def main():
     for c, v in imp.items():
         print(f"  {c:24s} {v:.3f}")
 
+    # --- versión 2: importancia por grupos, valle plano y curvas ---
+    valle = ((t["esp5_elev_m"] <= 960) & (t["esp5_pend_media_pct"] < 5)).values
+    resumen_v2 = {}
+    for zona, filtro in [("toda", np.ones(len(t), bool)), ("valle", valle)]:
+        Xz, yz, gz = X[filtro], y[filtro], g[filtro]
+        pred_z, imp_z = validar_comunas(Xz, yz, gz)
+        mz = arboles().fit(Xz, yz)
+        rio, dos = curvas(mz, Xz)
+        esc = float((mz.predict(escenario(Xz)) - mz.predict(Xz)).mean())
+        r2z, maez = r2_score(yz, pred_z), mean_absolute_error(yz, pred_z)
+        print(f"[{zona}] manzanas {len(Xz)} · árboles por comunas R2 {r2z:.3f} MAE {maez:.2f} °C · escenario +10 puntos {esc:.2f} °C")
+        print(f"[{zona}] importancia por grupos: " + " · ".join(f"{k} {v:.3f}" for k, v in imp_z.items()))
+        print(f"[{zona}] calor predicho según distancia al río: " +
+              " · ".join(f"{d} m {v:+.2f}" for d, v in zip(DIST_RIO, rio)))
+        print(f"[{zona}] calor predicho según dosel sumado: " +
+              " · ".join(f"+{d*100:.0f} {v:+.2f}" for d, v in zip(DELTA_DOSEL, dos)))
+        resumen_v2[zona] = {"manzanas": int(len(Xz)), "r2_comunas": r2z, "mae_comunas": maez, "escenario": esc,
+                            "importancia_grupos": imp_z.to_dict(), "curva_rio": dict(zip(DIST_RIO, rio)),
+                            "curva_dosel": dict(zip(DELTA_DOSEL, dos))}
+        if mlflow:
+            mlflow.log_metrics({f"{zona}_arboles_comunas_r2": r2z, f"{zona}_arboles_comunas_mae": maez,
+                                f"{zona}_escenario_media": esc})
+            mlflow.log_metrics({f"{zona}_grupo_{k}": v for k, v in imp_z.items()})
+            for d, v in zip(DIST_RIO, rio):
+                mlflow.log_metric(f"{zona}_curva_rio", v, step=int(d))
+            for d, v in zip(DELTA_DOSEL, dos):
+                mlflow.log_metric(f"{zona}_curva_dosel", v, step=int(round(d * 100)))
+
     final = arboles().fit(X, y)
     lin = lineal().fit(X, y)
     d_arb = final.predict(escenario(X)) - final.predict(X)
@@ -132,6 +210,7 @@ def main():
     (out_m / "variables.json").write_text(json.dumps({"numericas": NUM, "categoricas": CAT, "objetivo": OBJETIVO,
                                                       "aumento_dosel": AUMENTO}, ensure_ascii=False, indent=1))
     (out_p / "metricas.json").write_text(json.dumps(metricas, indent=1))
+    (out_p / "resultados_v2.json").write_text(json.dumps(resumen_v2, ensure_ascii=False, indent=1))
     imp.rename("aumento_mae").to_csv(out_p / "importancia_variables.csv")
     pd.DataFrame({"cod_manzana_2025": t["cod_manzana_2025"], "cod_barrio_2026": t["cod_barrio_2026"],
                   "comuna_2026": g, "observado": y, "pred_arboles_fuera": oof["arboles"],
