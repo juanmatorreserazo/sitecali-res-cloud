@@ -1,0 +1,39 @@
+Salida del trabajo entrenar-calor-manzana-v3 (frank_bone_fwff5s621m), Azure ML, workspace mlw-sitecali, Spain Central, 2-dic-2026.
+Copiada de Salidas y registros > user_logs > std_log.txt en el estudio. Tabla: tabla-calor-manzana versión 2.
+
+Manzanas: 14661 · comunas: 22 · variables: 20
+lineal   validación azar     R2 0.686  MAE 0.89 °C  RMSE 1.18 °C
+lineal   validación comunas  R2 0.616  MAE 0.97 °C  RMSE 1.30 °C
+arboles  validación azar     R2 0.856  MAE 0.60 °C  RMSE 0.80 °C
+arboles  validación comunas  R2 0.680  MAE 0.92 °C  RMSE 1.19 °C
+Importancia (aumento del error en °C al desordenar la variable, comunas no vistas):
+  esp5_elev_m              0.473
+  ndvi_celda               0.272
+  dist_centro_m            0.121
+  buf300_frac_manzanas     0.054
+  agu_dist_rio_m           0.032
+  buf300_frac_vacio        0.023
+  veg_frac_celda           0.020
+  e3m_tipo_vivienda        0.016
+  esp5_far_constr          0.015
+  dist_epe_m               0.009
+  frac_dosel_2m            0.007
+  agu_dist_cuerpo_agua_m   0.006
+  esp5_area_ha             0.006
+  dist_via_arteria_m       0.006
+  copa_m2_celda            0.006
+  esp5_compacidad          0.006
+  h_media_m                0.004
+  frac_dosel_5m            0.002
+  epe_m2_300m              0.002
+  esp5_pend_media_pct      -0.007
+[toda] manzanas 14661 · árboles por comunas R2 0.680 MAE 0.92 °C · escenario verde -0.55 °C
+[toda] importancia por grupos: relieve 0.463 · vegetacion_celda 0.381 · ubicacion 0.128 · entorno_300m 0.069 · agua 0.045 · construccion_forma 0.038 · dosel 0.022 · espacio_publico 0.017
+[toda] calor predicho según distancia al río: 25 m +1.34 · 50 m +1.41 · 100 m +1.52 · 150 m +1.69 · 200 m +2.00 · 300 m +2.04 · 500 m +1.96 · 1000 m +2.03 · 2000 m +2.24 · 3000 m +2.17
+[toda] calor predicho según fracción de la celda convertida a copa: +0 +2.04 · +5 +1.70 · +10 +1.49 · +20 +1.09 · +30 +0.65
+[valle] manzanas 9854 · árboles por comunas R2 0.397 MAE 0.84 °C · escenario verde -0.47 °C
+[valle] importancia por grupos: vegetacion_celda 0.212 · ubicacion 0.074 · entorno_300m 0.061 · relieve 0.034 · construccion_forma 0.026 · espacio_publico 0.022 · agua 0.018 · dosel 0.003
+[valle] calor predicho según distancia al río: 25 m +2.10 · 50 m +2.10 · 100 m +2.27 · 150 m +2.47 · 200 m +2.67 · 300 m +2.67 · 500 m +2.49 · 1000 m +2.57 · 2000 m +2.87 · 3000 m +2.86
+[valle] calor predicho según fracción de la celda convertida a copa: +0 +2.63 · +5 +2.32 · +10 +2.17 · +20 +1.83 · +30 +1.48
+Escenario verde (10 % de la celda a copa de árbol): árboles -0.55 °C, lineal -0.62 °C
+Listo: modelo y predicciones guardados.
