@@ -1,0 +1,43 @@
+Cruce por barrio del Microproyecto 3 (3-dic-2026). Universo: 325 barrios del corte público con 300 personas o más,
+sin sectores y con IPM (2.067.927 personas de 2.150.409). Quintiles de personas según el IPM 2018 del barrio.
+Calor: anomalía ponderada por población (ficha pública). Verde y escenario: promedios del modelo v3 por barrio.
+Prioridad: promedio de las posiciones relativas de calor, IPM y falta de NDVI. Solo agregados por barrio.
+
+ quintil  barrios  personas  ipm_min  ipm_max  ipm_medio  calor  pct_en_quinto_caliente  personas_quinto  dosel5  ndvi  copa_m2  dist_rio  cambio_verde
+       1       74    414558     0.93     3.69       2.63   0.18                    2.02             8354   19.12  0.29  1826.14    905.76         -0.49
+       2       90    413600     3.83     7.86       5.90   1.94                   13.19            54566   13.71  0.20  1317.22   1183.77         -0.51
+       3       63    419821     8.03    12.15      10.16   2.79                   23.66            99316    9.61  0.15   961.91   1483.40         -0.51
+       4       52    406984    12.24    17.39      15.19   2.23                   24.60           100122   10.82  0.16   695.20   1254.26         -0.53
+       5       46    412964    17.62    42.74      24.01   2.76                   34.99           144477    8.96  0.15   533.81   1501.41         -0.55
+personas en el quinto caliente (universo): 406835 share Q5 pobres: 35.5 share Q1: 2.1
+spearman ipm vs calor_anomalia_c 0.51
+spearman ipm vs pct_dosel_5m -0.536
+spearman ipm vs ndvi_celda_media -0.587
+spearman ipm vs copa_m2_celda_media -0.595
+spearman ipm vs dist_rio_mediana_m 0.189
+spearman ipm vs cambio_verde_10pct -0.102
+spearman ipm vs altitud_media_m -0.399
+solo valle (altitud media <=960): 180 spearman ipm-calor 0.34 ipm-ndvi -0.473
+                             barrio  comuna  poblacion  calor_anomalia_c  ipm_2018_pct  ndvi_celda_media  pct_dosel_5m  cambio_verde_10pct  prioridad
+                              Sucre       9     4144.0             5.153        20.379             0.064          1.11              -1.625      0.965
+                    Los Comuneros I      15    15084.0             3.931        27.403             0.097         14.07              -0.644      0.945
+                          El Vergel      13    18166.0             4.037        26.141             0.097         10.82              -0.626      0.942
+                        San Nicolás       3     3548.0             5.372        17.049             0.079          2.26              -1.818      0.941
+                           Porvenir       4     2370.0             4.746        17.139             0.079          3.13              -1.347      0.936
+                     Laureano Gómez      15     7013.0             3.855        23.798             0.095         14.29              -0.630      0.932
+                 Rafael Uribe Uribe       8     1942.0             4.358        19.041             0.097          4.41              -0.644      0.923
+                       El Manantial       3      483.0             4.545        19.816             0.110          9.15              -1.573      0.918
+               Rodrigo Lara Bonilla      13     5168.0             4.033        22.723             0.113          8.25              -0.577      0.913
+José Manuel Marroquín Primera Etapa      14    25622.0             3.738        23.154             0.110          5.27              -0.612      0.904
+                        San Pascual       3     2323.0             4.135        27.096             0.128          3.84              -1.255      0.898
+                      Barrio Obrero       9     3514.0             4.673        14.755             0.101          5.96              -1.151      0.891
+                     Ciudad Paraíso       3      877.0             3.077        34.412             0.073          0.42              -1.472      0.889
+                         Belalcázar       9     3076.0             4.417        13.311             0.093          3.74              -0.912      0.887
+             Los Comuneros II Etapa      13    11771.0             3.932        15.027             0.095         12.97              -0.531      0.885
+                       El Poblado I      13    12404.0             4.262        14.773             0.103         14.33              -0.623      0.877
+                          El Retiro      15     8798.0             3.329        34.532             0.115         12.42              -0.514      0.875
+                           El Rodeo      12    11780.0             3.685        16.915             0.100          5.00              -0.582      0.874
+                    Manuela Beltrán      14    22652.0             4.058        22.104             0.133          7.56              -0.751      0.871
+                      Las Orquídeas      14    12224.0             3.914        18.739             0.121          5.64              -0.695      0.870
+personas en el quinto de mayor prioridad: 480970 barrios 64
+{13: 12, 8: 8, 4: 7, 3: 7, 14: 7, 9: 5, 11: 4, 12: 4, 15: 4, 7: 2, 16: 2, 10: 1, 6: 1}
